@@ -2,61 +2,36 @@
 #include <chrono>
 #include <future>
 #include <iostream>
-#include <map>
 #include <mutex>
 #include <string>
-#include <vector>
+
+std::mutex print_mutex;
+void safe_print(const std::string &message) {
+  std::lock_guard<std::mutex> lock(print_mutex);
+  std::cout << message;
+}
 
 int main() {
-  std::cout << "Starting Uneven Workload Test...\n";
-
-  // A map to count how many tasks each thread completed
-  std::map<std::thread::id, int> tasks_completed_by_thread;
-  std::mutex map_mutex;
+  safe_print("Starting Priority Execution Test...\n");
 
   {
-    ThreadPool pool(4);
-    std::vector<std::future<void>> results;
+    // A 1-thread pool forces the tasks to be pulled sequentially from the heap
+    ThreadPool pool(1);
 
-    std::cout << "Submitting 5,000 tasks ONLY to Queue 0...\n";
+    // 1. Submit a blocker task to tie up the worker thread immediately.
+    auto blocker = pool.submit(0, []() {
+      std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    });
 
-    // Push all 5,000 tasks directly to thread 0's queue
-    for (int i = 0; i < 5000; ++i) {
-      results.push_back(pool.submit_to(0, [&]() {
-        // Simulate a tiny amount of math/work
-        int x = 0;
-        for (int j = 0; j < 100; ++j)
-          x += j;
+    // 2. Quickly flood the queue with out-of-order priorities while the worker
+    // sleeps. Lower number = Higher priority.
+    pool.submit(10, []() { safe_print("Executed Priority 10 (Lowest)\n"); });
+    pool.submit(1, []() { safe_print("Executed Priority 1  (Highest)\n"); });
+    pool.submit(5, []() { safe_print("Executed Priority 5  (Medium)\n"); });
+    pool.submit(3, []() { safe_print("Executed Priority 3  (High)\n"); });
 
-        // Log that this specific thread completed a task
-        std::lock_guard<std::mutex> lock(map_mutex);
-        tasks_completed_by_thread[std::this_thread::get_id()]++;
-      }));
-    }
+  } // Destructor joins the pool
 
-    // Wait for all 5,000 tasks to finish
-    for (auto &fut : results) {
-      fut.get();
-    }
-    std::cout << "All 5,000 tasks finished.\n\n";
-  } // Pool shuts down here
-
-  // Print the final scoreboard
-  std::cout << "--- Final Execution Scoreboard ---\n";
-  int total_threads_used = 0;
-
-  for (const auto &[thread_id, count] : tasks_completed_by_thread) {
-    std::cout << "Thread " << thread_id << " completed " << count
-              << " tasks.\n";
-    total_threads_used++;
-  }
-
-  if (total_threads_used > 1) {
-    std::cout << "\nSUCCESS: Work stealing is actively working! Multiple "
-                 "threads shared the load.\n";
-  } else {
-    std::cout << "\nFAIL: Only one thread did all the work. Stealing failed.\n";
-  }
-
+  safe_print("Priority Test complete. Clean shutdown.\n");
   return 0;
 }

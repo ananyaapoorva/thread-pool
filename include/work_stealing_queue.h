@@ -1,58 +1,53 @@
 #pragma once
-#include <deque>
-#include <functional>
+#include "priority_task.h"
+#include <algorithm>
 #include <mutex>
 #include <optional>
+#include <vector>
 
 class WorkStealingQueue {
 private:
-  // A type alias to make the code highly readable
-  using Task = std::function<void()>;
-
-  std::deque<Task> deque;
+  // Using a vector backing so we can use std::make_heap
+  std::vector<PriorityTask> heap;
   std::mutex queue_mutex;
 
 public:
-  // Owner pushes to the front
-  void push(Task task) {
+  void push(PriorityTask task) {
     std::lock_guard<std::mutex> lock(queue_mutex);
-    deque.push_front(std::move(task));
+    heap.push_back(std::move(task));
+    // Sorts the vector so the highest priority item is at heap.front()
+    std::push_heap(heap.begin(), heap.end());
   }
 
-  // Owner pops from the front (LIFO for better cache locality)
-  std::optional<Task> try_pop() {
+  // Owner pops the highest priority task
+  std::optional<std::function<void()>> try_pop() {
     std::lock_guard<std::mutex> lock(queue_mutex);
-    if (deque.empty()) {
+    if (heap.empty())
       return std::nullopt;
-    }
-    auto task = std::move(deque.front());
-    deque.pop_front();
+
+    // Moves the highest priority item to the back of the vector
+    std::pop_heap(heap.begin(), heap.end());
+    auto task = std::move(heap.back().fn);
+    heap.pop_back();
+
     return task;
   }
 
-  // Thieves steal from the back (FIFO for oldest work)
-  std::optional<Task> try_steal() {
-    // std::try_to_lock attempts to grab the mutex. If it's already locked,
-    // it DOES NOT block. It just returns immediately.
+  // Thieves ALSO steal the highest priority task (The Tradeoff)
+  std::optional<std::function<void()>> try_steal() {
     std::unique_lock<std::mutex> lock(queue_mutex, std::try_to_lock);
-
-    // Check if we actually got the lock. If not, someone else is using the
-    // queue, so bail out.
-    if (!lock.owns_lock()) {
+    if (!lock.owns_lock() || heap.empty())
       return std::nullopt;
-    }
 
-    if (deque.empty()) {
-      return std::nullopt;
-    }
+    std::pop_heap(heap.begin(), heap.end());
+    auto task = std::move(heap.back().fn);
+    heap.pop_back();
 
-    auto task = std::move(deque.back());
-    deque.pop_back();
     return task;
   }
 
   bool empty() {
     std::lock_guard<std::mutex> lock(queue_mutex);
-    return deque.empty();
+    return heap.empty();
   }
 };

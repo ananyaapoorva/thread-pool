@@ -1,25 +1,25 @@
 [
 {
   "directory": "/Users/ananyaapoorva/ConcurrentTaskEngine/build",
-  "command": "/usr/bin/c++  -I/Users/ananyaapoorva/ConcurrentTaskEngine/include  -Wall -Wextra -pthread -g -O0 -fsanitize=thread -std=gnu++17 -arch arm64 -o CMakeFiles/correctness_tests.dir/tests/correctness_tests.cpp.o -c /Users/ananyaapoorva/ConcurrentTaskEngine/tests/correctness_tests.cpp",
+  "command": "/usr/bin/c++  -I/Users/ananyaapoorva/ConcurrentTaskEngine/include  -Wall -Wextra -pthread -O3 -DNDEBUG -std=gnu++17 -arch arm64 -o CMakeFiles/correctness_tests.dir/tests/correctness_tests.cpp.o -c /Users/ananyaapoorva/ConcurrentTaskEngine/tests/correctness_tests.cpp",
   "file": "/Users/ananyaapoorva/ConcurrentTaskEngine/tests/correctness_tests.cpp",
   "output": "CMakeFiles/correctness_tests.dir/tests/correctness_tests.cpp.o"
 },
 {
   "directory": "/Users/ananyaapoorva/ConcurrentTaskEngine/build",
-  "command": "/usr/bin/c++  -I/Users/ananyaapoorva/ConcurrentTaskEngine/include  -Wall -Wextra -pthread -g -O0 -fsanitize=thread -std=gnu++17 -arch arm64 -o CMakeFiles/correctness_tests.dir/src/thread_pool.cpp.o -c /Users/ananyaapoorva/ConcurrentTaskEngine/src/thread_pool.cpp",
+  "command": "/usr/bin/c++  -I/Users/ananyaapoorva/ConcurrentTaskEngine/include  -Wall -Wextra -pthread -O3 -DNDEBUG -std=gnu++17 -arch arm64 -o CMakeFiles/correctness_tests.dir/src/thread_pool.cpp.o -c /Users/ananyaapoorva/ConcurrentTaskEngine/src/thread_pool.cpp",
   "file": "/Users/ananyaapoorva/ConcurrentTaskEngine/src/thread_pool.cpp",
   "output": "CMakeFiles/correctness_tests.dir/src/thread_pool.cpp.o"
 },
 {
   "directory": "/Users/ananyaapoorva/ConcurrentTaskEngine/build",
-  "command": "/usr/bin/c++  -I/Users/ananyaapoorva/ConcurrentTaskEngine/include  -Wall -Wextra -pthread -g -O0 -fsanitize=thread -std=gnu++17 -arch arm64 -o CMakeFiles/benchmark.dir/src/benchmark.cpp.o -c /Users/ananyaapoorva/ConcurrentTaskEngine/src/benchmark.cpp",
+  "command": "/usr/bin/c++  -I/Users/ananyaapoorva/ConcurrentTaskEngine/include  -Wall -Wextra -pthread -O3 -DNDEBUG -std=gnu++17 -arch arm64 -o CMakeFiles/benchmark.dir/src/benchmark.cpp.o -c /Users/ananyaapoorva/ConcurrentTaskEngine/src/benchmark.cpp",
   "file": "/Users/ananyaapoorva/ConcurrentTaskEngine/src/benchmark.cpp",
   "output": "CMakeFiles/benchmark.dir/src/benchmark.cpp.o"
 },
 {
   "directory": "/Users/ananyaapoorva/ConcurrentTaskEngine/build",
-  "command": "/usr/bin/c++  -I/Users/ananyaapoorva/ConcurrentTaskEngine/include  -Wall -Wextra -pthread -g -O0 -fsanitize=thread -std=gnu++17 -arch arm64 -o CMakeFiles/benchmark.dir/src/thread_pool.cpp.o -c /Users/ananyaapoorva/ConcurrentTaskEngine/src/thread_pool.cpp",
+  "command": "/usr/bin/c++  -I/Users/ananyaapoorva/ConcurrentTaskEngine/include  -Wall -Wextra -pthread -O3 -DNDEBUG -std=gnu++17 -arch arm64 -o CMakeFiles/benchmark.dir/src/thread_pool.cpp.o -c /Users/ananyaapoorva/ConcurrentTaskEngine/src/thread_pool.cpp",
   "file": "/Users/ananyaapoorva/ConcurrentTaskEngine/src/thread_pool.cpp",
   "output": "CMakeFiles/benchmark.dir/src/thread_pool.cpp.o"
 }
