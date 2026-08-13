@@ -2,7 +2,7 @@
 
 A high-performance, decentralized work-stealing thread pool implemented in modern C++17. 
 
-Unlike standard centralized thread pools where workers contend over a single mutex, `ConcurrentTaskEngine` gives each worker its own dedicated priority queue. This drastically reduces lock contention, maximizes cache locality, and ensures even load balancing via non-blocking work stealing.
+Each worker thread owns a dedicated priority queue instead of all threads sharing one central queue; idle workers steal from neighbors instead of blocking.
 
 ## Architecture
 
@@ -19,19 +19,14 @@ Unlike standard centralized thread pools where workers contend over a single mut
        (Thief steals from peers if idle)
 ```
 
-## Core Mechanisms & Synchronization Primitives
-- Decentralized Queues: Each thread owns a local `std::vector`-backed Max-Heap. Threads pop from their own heap first.
-- Work Stealing (`std::try_to_lock`): If a worker's local queue is empty, it attempts to steal from a neighbor. Thieves use non-blocking try_lock to avoid deadlocking or stalling while the owner is modifying their queue.
-- Futures & Promises (`std::packaged_task`): Tasks are wrapped in futures, allowing asynchronous, thread-safe return values without manual polling.
-- Spurious Wakeup Protection (`std::condition_variable`): A global std::atomic<int> pending_tasks counter prevents lost wakeups and ensures threads only sleep when the entire pool is truly idle.
-
-## The Priority Tradeoff
-A standard Cilk-style work-stealing pool uses a double-ended queue (Deque): the owner pops from the back (LIFO, cache-warm), and the thief steals from the front (FIFO, cache-cold).
-
-However, this engine introduces Strict Task Priority. Because a traditional heap dynamically sorts elements, the concept of a strict "front" and "back" is lost. The architectural resolution applied here mandates that both owners and thieves pop the highest-priority item via `std::pop_heap`. We trade the spatial LIFO/FIFO split to guarantee that critical tasks execute first, regardless of which thread handles them.
+## Core Mechanisms
+- Per-thread queues: each worker owns a std::vector-backed max-heap, guarded by its own std::mutex. Splitting the lock per-thread (instead of one global lock for the whole pool) reduces contention
+- Work stealing: when a worker's local queue is empty, it tries neighbouring queues with std::try_to_lock, which fails immediately instead of blocking if the neighbour is mid-operation
+- Futures: tasks are wrapped in std::packaged_task, so submit() returns a std::future for the result.
+- Priority tradeoff: unlike a classic Cilk-style deque pool (owner pops LIFO from the back for cache locality, thief steals FIFO from the front), this uses a heap, so both the owner and thieves always pop the single highest-priority task, guaranteeing priority ordering at the cost of the deque's cache-locality trick.
 
 ## Benchmarks
-Tested on a 10,000-task heavy trigonometric workload (Release build, -O3). The decentralized stealing architecture noticeably outperforms the C++ standard library's default async implementation by avoiding per-task OS thread creation and minimizing lock contention.
+Tested on a 10,000-task heavy trigonometric workload. The decentralized stealing architecture noticeably outperforms the C++ standard library's default async implementation by avoiding per-task OS thread creation and minimizing lock contention.
 
 | Framework                            | Execution Time (10,000 Heavy Tasks) |
 | -------------------------------------| ------------------------------------|
@@ -39,17 +34,17 @@ Tested on a 10,000-task heavy trigonometric workload (Release build, -O3). The d
 | `ConcurrentTaskEngine`               | 393 ms                              |
 
 ## Build Instructions
-This project requires CMake and a compiler supporting C++17 (e.g., Apple Clang, GCC 9+).
+This project requires CMake and a compiler supporting C++17 (Clang, GCC 9+).
 
 ```text
 mkdir build && cd build
 
-# Build for Benchmarks (Maximum Performance)
+# Build for Benchmarks
 cmake -DCMAKE_BUILD_TYPE=Release ..
 make
 ./benchmark
 
-# Build for Debugging (Includes ThreadSanitizer)
+# Build for Debugging and ThreadSanitizer
 cmake -DCMAKE_BUILD_TYPE=Debug ..
 make
 ./correctness_tests
